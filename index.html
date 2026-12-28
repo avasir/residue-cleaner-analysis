@@ -26,6 +26,11 @@
   .meta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
   .meta span{font-size:.76rem;color:var(--ink);background:var(--card);border:1px solid var(--border);padding:6px 14px;border-radius:20px;backdrop-filter:blur(8px)}
   .meta b{color:var(--gold)}
+  .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:24px}
+  .download-btn{display:inline-flex;align-items:center;gap:10px;padding:12px 22px;border-radius:14px;color:#15101f;text-decoration:none;font-size:.88rem;font-weight:750;background:linear-gradient(135deg,#f0d17b,#b99af3);box-shadow:0 10px 30px rgba(180,140,242,.24);transition:transform .2s,box-shadow .2s}
+  .download-btn:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(180,140,242,.36)}
+  .download-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .download-note{width:100%;font-size:.72rem;color:var(--muted)}
 
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:10px 0 40px}
   .stat{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px 18px;text-align:center;backdrop-filter:blur(16px);position:relative;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.3)}
@@ -130,6 +135,13 @@
       <span>构建 <b>PyInstaller / Python 3.12</b></span>
       <span>平台 <b>Windows x64</b></span>
       <span>特征库 <b>3.0 · 2026-10-17</b></span>
+    </div>
+    <div class="actions">
+      <a class="download-btn" href="https://github.com/avasir/residue-cleaner-analysis/releases/latest/download/residue-cleaner-analysis.zip" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 17v3h14v-3"/></svg>
+        打包下载完整解析包（ZIP）
+      </a>
+      <span class="download-note">含报告、8 个还原模块、特征库、资源文件及通用解析脚本</span>
     </div>
   </header>
 
