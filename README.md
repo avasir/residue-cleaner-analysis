@@ -36,6 +36,28 @@
 2. 手工解析 PYZ 的 TOC（marshal + zlib）提取 7 个业务模块 pyc
 3. `pycdc.exe`（Decompyle++，支持 Python 3.12）反编译为可读源码
 
-## 在线页面
+## 在线页面与打包下载
 
-https://avasir.github.io/residue-cleaner-analysis/
+- 在线报告：https://avasir.github.io/residue-cleaner-analysis/
+- 完整 ZIP：https://github.com/avasir/residue-cleaner-analysis/releases/latest/download/residue-cleaner-analysis.zip
+
+ZIP 包含报告、还原源码、特征库、资源文件和下方的通用解析脚本。直接打开 `index.html` 可阅读报告；若浏览器限制 `file://` 页面加载源码，可在解压目录运行 `python -m http.server 8000`，再访问 `http://localhost:8000`，也可直接打开 `source/` 中的文件。
+
+## 通用 PyInstaller 解析脚本
+
+`tools/analyze_pyinstaller.py` 是独立的 Python 3.9+ 脚本，可对其他 PyInstaller EXE 执行同样的静态解析，输出 `index.html`、`analysis.json`、`source/`、`data/`、`assets/`、`README.md` 和 ZIP。
+
+```bash
+# 最简用法：自动识别、解包、反编译、生成报告和 ZIP
+python tools/analyze_pyinstaller.py "C:\\path\\target.exe"
+
+# 已安装 pycdc 时显式指定；补充未被自动识别的业务模块
+python tools/analyze_pyinstaller.py "C:\\path\\target.exe" --pycdc "C:\\tools\\pycdc.exe" --modules main,worker
+
+# 全量反编译并保留 pyc 中间文件
+python tools/analyze_pyinstaller.py "C:\\path\\target.exe" --all-modules --keep-intermediates
+```
+
+默认结合入口脚本、顶层模块特征和递归引用识别业务模块，常见标准库与第三方库不会混入 `source/`。首次未找到 pycdc 时会尝试下载固定版本；也可用 `--no-download` 禁止联网。完整参数用 `python tools/analyze_pyinstaller.py --help` 查看。
+
+**边界：**仅支持 PyInstaller CArchive + PYZ 格式；pycdc 对 Python 3.12 的少量新操作码仍可能还原不完整，脚本会明确标注，可用 `--pycdas` 补充反汇编。工具不会执行目标 EXE。公开上传新解析结果前，请自行审查数据文件中的敏感信息并确认拥有相应分析、发布权限。
