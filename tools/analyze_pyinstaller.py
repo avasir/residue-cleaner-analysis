@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 from string import Template
+from typing import Optional
 import urllib.request
 import zipfile
 import zlib
@@ -273,7 +274,7 @@ def extract_pyz(data: bytes, destination: Path, python_version: str) -> tuple[di
     return modules, resources, pyc_magic
 
 
-def find_pycdc(explicit: str | None, cache_dir: Path, allow_download: bool) -> Path:
+def find_pycdc(explicit: Optional[str], cache_dir: Path, allow_download: bool) -> Path:
     candidates = []
     if explicit:
         candidates.append(Path(explicit).expanduser())
