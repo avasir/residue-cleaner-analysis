@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>残留清理工具 · 逆向解析报告</title>
+<style>
+  :root{
+    --bg:#070912; --bg2:#0d1020; --card:rgba(255,255,255,.045); --border:rgba(255,255,255,.1);
+    --ink:#ecebf5; --muted:#9a98b4; --gold:#e8c66a; --purple:#b48cf2; --blue:#7ea6ff;
+    --green:#5fd39a; --red:#ff6b6b; --cyan:#6fd6e8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;overflow-x:hidden;padding-bottom:80px}
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .nebula{position:fixed;border-radius:50%;filter:blur(100px);z-index:0;pointer-events:none;opacity:.45}
+  .n1{width:520px;height:520px;top:-140px;left:-120px;background:radial-gradient(circle,rgba(180,140,242,.5),transparent 70%)}
+  .n2{width:480px;height:480px;bottom:-100px;right:-120px;background:radial-gradient(circle,rgba(126,166,255,.45),transparent 70%)}
+  .n3{width:360px;height:360px;top:45%;left:45%;background:radial-gradient(circle,rgba(232,198,106,.22),transparent 70%)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px;position:relative;z-index:1}
+
+  header{text-align:center;padding:64px 0 34px}
+  .badge{display:inline-block;font-size:.72rem;letter-spacing:2px;color:var(--cyan);border:1px solid rgba(111,214,232,.35);background:rgba(111,214,232,.08);padding:5px 16px;border-radius:30px;margin-bottom:18px}
+  h1{font-size:2.7rem;font-weight:800;letter-spacing:1px;background:linear-gradient(135deg,#f5d98a,#c9a0f0 48%,#8ab4ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 22px rgba(180,140,242,.3))}
+  .sub{color:var(--muted);margin-top:12px;font-size:.98rem;letter-spacing:.5px}
+  .meta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
+  .meta span{font-size:.76rem;color:var(--ink);background:var(--card);border:1px solid var(--border);padding:6px 14px;border-radius:20px;backdrop-filter:blur(8px)}
+  .meta b{color:var(--gold)}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:10px 0 40px}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px 18px;text-align:center;backdrop-filter:blur(16px);position:relative;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+  .stat::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent)}
+  .stat .num{font-size:2rem;font-weight:800;color:var(--gold);line-height:1.2}
+  .stat .lbl{font-size:.78rem;color:var(--muted);margin-top:6px;letter-spacing:1px}
+
+  section{margin-bottom:44px}
+  .sec-title{display:flex;align-items:center;gap:12px;font-size:1.3rem;font-weight:700;margin-bottom:18px;color:var(--ink)}
+  .sec-title .idx{font-size:.78rem;color:var(--gold);border:1px solid rgba(232,198,106,.4);background:rgba(232,198,106,.08);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex-shrink:0}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:28px;backdrop-filter:blur(16px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .kv-item{background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+  .kv-item .k{font-size:.74rem;color:var(--muted);letter-spacing:1px}
+  .kv-item .v{font-size:.95rem;color:var(--ink);margin-top:5px;font-weight:600}
+  .kv-item .d{font-size:.78rem;color:var(--muted);margin-top:4px}
+
+  /* 架构分层 */
+  .layers{display:flex;flex-direction:column;gap:12px}
+  .layer{display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:center;background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:16px;padding:18px 20px;transition:all .25s}
+  .layer:hover{border-color:rgba(180,140,242,.45);transform:translateX(4px)}
+  .layer .tag{font-size:.75rem;font-weight:700;letter-spacing:1px;text-align:center;padding:7px 10px;border-radius:10px}
+  .tag.ui{background:rgba(126,166,255,.15);color:var(--blue)}
+  .tag.core{background:rgba(180,140,242,.15);color:var(--purple)}
+  .tag.support{background:rgba(95,211,154,.15);color:var(--green)}
+  .tag.data{background:rgba(232,198,106,.15);color:var(--gold)}
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chip{font-size:.8rem;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:10px;padding:7px 12px;cursor:pointer;transition:all .2s}
+  .chip:hover{border-color:var(--purple);background:rgba(180,140,242,.12)}
+  .chip b{color:var(--gold)}
+  .chip small{color:var(--muted);margin-left:6px}
+
+  /* 流程 */
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
+  .step{flex:1;min-width:135px;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:14px;padding:16px 14px;position:relative}
+  .step .n{font-size:.7rem;color:var(--gold);font-weight:700;letter-spacing:1px}
+  .step .t{font-size:.9rem;font-weight:700;margin:6px 0}
+  .step .d{font-size:.74rem;color:var(--muted);line-height:1.6}
+  .step::after{content:'→';position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--purple);font-size:1.1rem;z-index:2}
+  .step:last-child::after{display:none}
+
+  /* 模块卡片 */
+  .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+  .mod{background:rgba(0,0,0,.24);border:1px solid var(--border);border-radius:16px;padding:20px;transition:all .25s;cursor:pointer}
+  .mod:hover{border-color:rgba(232,198,106,.45);transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+  .mod .head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mod .name{font-size:1rem;font-weight:700;color:var(--gold);font-family:ui-monospace,Consolas,monospace}
+  .mod .lines{font-size:.7rem;color:var(--muted);background:rgba(255,255,255,.05);padding:3px 9px;border-radius:20px}
+  .mod .role{font-size:.8rem;color:var(--blue);margin:6px 0 10px}
+  .mod .desc{font-size:.82rem;color:#cfcce0;line-height:1.75}
+
+  /* 安全机制 */
+  .safety{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .safe{background:rgba(95,211,154,.06);border:1px solid rgba(95,211,154,.22);border-radius:14px;padding:16px 18px}
+  .safe .ic{font-size:1.1rem}
+  .safe .t{font-size:.9rem;font-weight:700;color:var(--green);margin:5px 0}
+  .safe .d{font-size:.78rem;color:var(--muted)}
+
+  /* 特征库表 */
+  .sig-table{width:100%;border-collapse:collapse;font-size:.85rem}
+  .sig-table th{text-align:left;color:var(--muted);font-weight:600;font-size:.76rem;padding:10px 12px;border-bottom:1px solid var(--border);letter-spacing:.5px}
+  .sig-table td{padding:13px 12px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+  .sig-table tr:hover td{background:rgba(255,255,255,.03)}
+  .sig-table .id{font-family:ui-monospace,Consolas,monospace;color:var(--gold)}
+  .conf{display:inline-block;font-size:.68rem;padding:2px 8px;border-radius:20px;margin:2px 4px 2px 0}
+  .c-confirmed{background:rgba(95,211,154,.18);color:var(--green)}
+  .c-likely{background:rgba(126,166,255,.18);color:var(--blue)}
+  .c-guess{background:rgba(232,198,106,.18);color:var(--gold)}
+
+  /* 源码浏览器 */
+  .viewer{display:grid;grid-template-columns:210px 1fr;gap:14px;min-height:460px}
+  .filelist{background:rgba(0,0,0,.28);border:1px solid var(--border);border-radius:14px;padding:10px;overflow:auto;max-height:520px}
+  .fitem{padding:9px 12px;border-radius:9px;font-size:.82rem;font-family:ui-monospace,Consolas,monospace;cursor:pointer;color:var(--muted);display:flex;justify-content:space-between;align-items:center;transition:all .2s}
+  .fitem:hover{background:rgba(180,140,242,.1);color:var(--ink)}
+  .fitem.active{background:linear-gradient(135deg,rgba(180,140,242,.25),rgba(126,166,255,.2));color:#fff}
+  .fitem small{font-size:.68rem;opacity:.7}
+  .codebox{background:#05060e;border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .codehead{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:rgba(255,255,255,.04);border-bottom:1px solid var(--border);font-size:.78rem;color:var(--muted)}
+  .codehead b{color:var(--gold);font-family:ui-monospace,Consolas,monospace}
+  pre{margin:0;padding:18px;overflow:auto;max-height:470px;font-size:.78rem;line-height:1.65;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#d6d9e8;tab-size:4}
+  .note{background:rgba(232,198,106,.08);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:14px 18px;font-size:.82rem;color:#d8d4e8;margin-top:16px}
+  .note b{color:var(--gold)}
+  footer{text-align:center;color:var(--muted);font-size:.78rem;padding:30px 0 10px;border-top:1px solid var(--border);margin-top:40px}
+  @media(max-width:720px){
+    h1{font-size:1.9rem}.layer{grid-template-columns:1fr}.viewer{grid-template-columns:1fr}.filelist{display:flex;gap:6px;max-height:none;overflow-x:auto}.fitem{white-space:nowrap}
+    .step::after{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div class="nebula n1"></div><div class="nebula n2"></div><div class="nebula n3"></div>
+
+<div class="wrap">
+  <header>
+    <div class="badge">STATIC REVERSE ENGINEERING · 只读静态解析</div>
+    <h1>残留清理工具 · 逆向解析报告</h1>
+    <div class="sub">对桌面 <code>残留清理工具.exe</code> 的解包、反编译与架构还原</div>
+    <div class="meta">
+      <span>版本 <b>v3.5</b></span>
+      <span>构建 <b>PyInstaller / Python 3.12</b></span>
+      <span>平台 <b>Windows x64</b></span>
+      <span>特征库 <b>3.0 · 2026-10-17</b></span>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="num">8</div><div class="lbl">自建 Python 模块</div></div>
+    <div class="stat"><div class="num">3,769</div><div class="lbl">还原源码行数</div></div>
+    <div class="stat"><div class="num">5</div><div class="lbl">特征库收录软件</div></div>
+    <div class="stat"><div class="num">955</div><div class="lbl">归档内文件数</div></div>
+    <div class="stat"><div class="num">10.4 MB</div><div class="lbl">原始 EXE 体积</div></div>
+  </div>
+
+  <section>
+    <div class="sec-title"><span class="idx">01</span>工具定位与打包信息</div>
+    <div class="panel">
+      <div class="kv">
+        <div class="kv-item"><div class="k">产品定位</div><div class="v">Windows 流氓软件残留清理工具</div><div class="d">按「安装目录路径反查」找出进程、服务、计划任务、注册表、驱动文件等残留，先体检后清理</div></div>
+        <div class="kv-item"><div class="k">打包方式</div><div class="v">PyInstaller onefile (CArchive + PYZ)</div><div class="d">内嵌 python312.dll、Tkinter/Tcl、pywin32 及 955 个归档条目</div></div>
+        <div class="kv-item"><div class="k">GUI 框架</div><div class="v">Tkinter + ttk (clam 主题)</div><div class="d">1060×800 窗口，自定义卡片 / 按钮样式，高 DPI 感知</div></div>
+        <div class="kv-item"><div class="k">核心设计原则</div><div class="v">路径反查为主，特征库兜底</div><div class="d">不依赖软件名称；签名库只补「文件不在主目录」的漏网之鱼</div></div>
+        <div class="kv-item"><div class="k">自检机制</div><div class="v">--selftest 命令行开关</div><div class="d">喂假目录跑真扫描，验证图标、忙碌进度条、勾选、异常兜底与日志落盘</div></div>
+        <div class="kv-item"><div class="k">运行环境要求</div><div class="v">管理员权限 / 推荐安全模式</div><div class="d">非管理员可扫描但无法停机、删服务、清注册表；启动时动态显示横幅</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><span class="idx">02</span>分层架构（点击模块名跳转源码）</div>
+    <div class="panel">
+      <div class="layers">
+        <div class="layer">
+          <span class="tag ui">表现层</span>
+          <div class="chips"><span class="chip" onclick="openFile('cleaner_gui.py')"><b>cleaner_gui.py</b><small>779 行 · CleanerApp</small></span></div>
+        </div>
+        <div class="layer">
+          <span class="tag core">业务核心</span>
+          <div class="chips">
+            <span class="chip" onclick="openFile('scanner.py')"><b>scanner.py</b><small>962 行 · 只读扫描</small></span>
+            <span class="chip" onclick="openFile('executor.py')"><b>executor.py</b><small>1314 行 · 顺序执行</small></span>
+            <span class="chip" onclick="openFile('guard.py')"><b>guard.py</b><small>249 行 · 自愈对抗</small></span>
+            <span class="chip" onclick="openFile('verify.py')"><b>verify.py</b><small>222 行 · 清理后复检</small></span>
+          </div>
+        </div>
+        <div class="layer">
+          <span class="tag support">能力支撑</span>
+          <div class="chips">
+            <span class="chip" onclick="openFile('deepscan.py')"><b>deepscan.py</b><small>71 行 · 全盘深度扫描</small></span>
+            <span class="chip" onclick="openFile('hardcore.py')"><b>hardcore.py</b><small>16 行 · 攻坚删除层</small></span>
+            <span class="chip" onclick="openFile('winenv.py')"><b>winenv.py</b><small>156 行 · 系统环境探测</small></span>
+          </div>
+        </div>
+        <div class="layer">
+          <span class="tag data">数据 / 资源</span>
+          <div class="chips">
+            <span class="chip" onclick="openFile('data/signatures.json')"><b>signatures.json</b><small>特征库 3.0</small></span>
+            <span class="chip"><b>assets/app.ico · app_64.png</b><small>双路径窗口图标</small></span>
+            <span class="chip"><b>logs / backups / reports</b><small>运行期产物</small></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><span class="idx">03</span>清理执行顺序（顺序即命门）</div>
+    <div class="panel">
+      <p style="color:var(--muted);font-size:.86rem;margin-bottom:18px">设计文档明确指出：若上来就删文件，文件会被内核驱动锁住，或守护进程把服务重新拉起。<b style="color:var(--gold)">「停服务必须在杀进程之前」——服务是根，进程是叶，先断根叶子才不会重新长出来。</b></p>
+      <div class="flow">
+        <div class="step"><div class="n">STEP 01</div><div class="t">停服务 / 驱动</div><div class="d">先处理依赖服务，清除 FailureActions 自动重启配置</div></div>
+        <div class="step"><div class="n">STEP 02</div><div class="t">杀进程</div><div class="d">按路径匹配终止目标目录内进程，断掉活动句柄</div></div>
+        <div class="step"><div class="n">STEP 03</div><div class="t">删计划任务</div><div class="d">断掉定时重建源，清理任务文件与注册表项</div></div>
+        <div class="step"><div class="n">STEP 04</div><div class="t">备份并清注册表</div><div class="d">先导出 .reg 备份，再按值/整键安全删除</div></div>
+        <div class="step"><div class="n">STEP 05</div><div class="t">删文件 / 攻坚</div><div class="d">权限→属性→占用三级递进，失败项登记重启删除</div></div>
+        <div class="step"><div class="n">STEP 06</div><div class="t">自愈观察 + 复检</div><div class="d">默认观察 20 秒检测重建，再只读复扫出报告</div></div>
+      </div>
+      <div class="note"><b>重启后删除机制：</b>通过 Windows 自身的 <code>MoveFileExW(..., MOVEFILE_DELAY_UNTIL_REBOOT)</code> 写入开机队列，由系统在开机早期执行；工具不常驻、不开机自启。清理后写入 pending 状态，下次启动若检测到已重启，会主动提示做一次「重启后核销」复检。</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><span class="idx">04</span>模块职责详解</div>
+    <div class="mods">
+      <div class="mod" onclick="openFile('cleaner_gui.py')"><div class="head"><span class="name">cleaner_gui.py</span><span class="lines">779 行</span></div><div class="role">图形界面 · CleanerApp</div><div class="desc">界面只做三件事：收路径、展示扫描结果、把确认清单交给执行引擎，不做任何业务决策。后台线程通过 queue 回主线程更新 UI；忙碌态每 0.5 秒刷新「已用 Xs」；带全局异常兜底与日志落盘。</div></div>
+      <div class="mod" onclick="openFile('scanner.py')"><div class="head"><span class="name">scanner.py</span><span class="lines">962 行</span></div><div class="role">扫描引擎 · 全程只读</div><div class="desc">唯一核心判据是「落地路径是否位于目标目录内」。覆盖进程快照、Windows 服务、计划任务 XML、注册表注册表值/键、启动项、.lnk 快捷方式、目录外驱动文件与关联目录；含路径规范化与脱影去重。</div></div>
+      <div class="mod" onclick="openFile('executor.py')"><div class="head"><span class="name">executor.py</span><span class="lines">1314 行</span></div><div class="role">执行引擎 · Cleaner 类</div><div class="desc">严格按 6 步顺序清理，支持 dry_run 演练（只打印计划不改系统）。含服务依赖枚举、.reg 备份导出、重启删除登记、自愈观察、诊断残留与多格式报告落盘。</div></div>
+      <div class="mod" onclick="openFile('guard.py')"><div class="head"><span class="name">guard.py</span><span class="lines">249 行</span></div><div class="role">自愈检测与对抗</div><div class="desc">识别「删完又长回来」的守护机制：解析计划任务 XML 与服务 FailureActions，清理后定向观察已删除项，按复活时间区分「进程守护」与「开机自启型」。</div></div>
+      <div class="mod" onclick="openFile('verify.py')"><div class="head"><span class="name">verify.py</span><span class="lines">222 行</span></div><div class="role">清理后复检 · 只读</div><div class="desc">回答「现在还剩什么」，而非「我做了什么」。结论分三级（干净 / 基本干净 / 有残留），以颜色区分；并管理重启后核销状态机与复检报告。</div></div>
+      <div class="mod" onclick="openFile('deepscan.py')"><div class="head"><span class="name">deepscan.py</span><span class="lines">71 行</span></div><div class="role">深度扫描 · 默认关闭</div><div class="desc">按目录名精确匹配（大小写不敏感）在系统盘查同款落地目录。默认 45 秒硬预算，跳过 WinSxS / Installer / node_modules 等目录，到点如实标注「未扫完」。</div></div>
+      <div class="mod" onclick="openFile('hardcore.py')"><div class="head"><span class="name">hardcore.py</span><span class="lines">16 行*</span></div><div class="role">攻坚删除层</div><div class="desc">正常删除失败时的三级刀法：① 改 ACL 权限（TrustedInstaller/SYSTEM 属主）② 改只读/系统/隐藏属性与长路径 ③ 查占用源，实在结束不了才登记重启删除。*pycdc 对该字节码反编译不完整，仅保留文档头。</div></div>
+      <div class="mod" onclick="openFile('winenv.py')"><div class="head"><span class="name">winenv.py</span><span class="lines">156 行</span></div><div class="role">系统环境探测 · 只读</div><div class="desc">统一回答三个问题：是否管理员、是否安全模式、开机多久了。供界面横幅、执行权限判断与「上次清理后是否重启过」判定复用。</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><span class="idx">05</span>安全设计（给同事用工具的工程纪律）</div>
+    <div class="panel">
+      <div class="safety">
+        <div class="safe"><div class="ic">🔍</div><div class="t">先体检后动手</div><div class="d">扫描引擎全程只读；「导出体检报告」可在没装软件的机器上跑，把报告发回补准特征库</div></div>
+        <div class="safe"><div class="ic">☑️</div><div class="t">逐项勾选确认</div><div class="d">单击结果行即可勾选/取消，未勾选项不会被清理；弱判据项目单独高亮提醒重点核对</div></div>
+        <div class="safe"><div class="ic">🧪</div><div class="t">演练模式</div><div class="d">「演练一次」只打印计划，不改动系统任何内容</div></div>
+        <div class="safe"><div class="ic">💾</div><div class="t">注册表先备份</div><div class="d">清理前导出 .reg 备份到 backups 目录；安全闸阻止删除 SOFTWARE 等容器键</div></div>
+        <div class="safe"><div class="ic">📝</div><div class="t">日志强制落盘</div><div class="d">logs/app_YYYYMMDD.log，GUI 回调异常也写入；写失败静默，日志绝不变成新故障源</div></div>
+        <div class="safe"><div class="ic">🛡️</div><div class="t">路径反查优先</div><div class="d">不依赖软件名，换任何流氓软件都适用；特征库仅作兜底并标注置信度</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><span class="idx">06</span>特征库解析（signatures.json v3.0）</div>
+    <div class="panel">
+      <p style="color:var(--muted);font-size:.85rem;margin-bottom:16px">设计注释明确：「特征库 = 兜底，不是主力」。仅在三种情况使用：文件不在主目录（如 System32\drivers 锁文件）、注册表键只存设置不含路径、计划任务/服务名无规律。置信度分 <span class="conf c-confirmed">confirmed</span><span class="conf c-likely">likely</span><span class="conf c-guess">guess</span> 三级。</p>
+      <div style="overflow-x:auto"><table class="sig-table">
+        <thead><tr><th>ID / 名称</th><th>厂商</th><th>关键词</th><th>目录名</th><th>进程</th><th>注册表键</th></tr></thead>
+        <tbody id="sig-body"><tr><td colspan="6" style="color:var(--muted)">加载中…</td></tr></tbody>
+      </table></div>
+      <div class="note"><b>来源说明：</b>特征库引用了 5 个中文技术站点（CSDN / 太平洋电脑网等）的经验帖作为命名参考，并明确标注「非官方文档，只作命名参考，不作为判据主力」。更新时只需照抄条目改名字，无需改动代码。</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><span class="idx">07</span>还原源码浏览器</div>
+    <div class="panel">
+      <div class="viewer">
+        <div class="filelist" id="filelist"></div>
+        <div class="codebox">
+          <div class="codehead"><span>文件：<b id="curfile">—</b></span><span id="curlines"></span></div>
+          <pre id="code">点击左侧文件查看反编译源码…</pre>
+        </div>
+      </div>
+      <div class="note"><b>解析方法：</b>静态解包 <code>pyinstxtractor.py</code> 提取 CArchive（955 项）与 PYZ 归档（128 项），再用 <code>pycdc.exe</code>（Decompyle++，支持 Python 3.12）反编译 8 个自建模块。全程未运行目标 EXE，未修改桌面或系统任何文件。<br><b>已知限制：</b><code>hardcore.py</code> 因字节码中不支持的操作码，pycdc 仅还原模块文档头与常量定义，函数体未完整还原；其余 7 个模块源码结构完整可读（含原始中文注释）。</div>
+    </div>
+  </section>
+
+  <footer>静态逆向解析归档 · 仅用于技术学习与源码留存 · 原始程序未做任何修改</footer>
+</div>
+
+<script>
+(function stars(){
+  let h='';for(let i=0;i<110;i++){const x=Math.random()*100,y=Math.random()*100,s=Math.random()*2+1,o=Math.random()*.6+.2;
+    h+=`<span style="position:absolute;left:${x}%;top:${y}%;width:${s}px;height:${s}px;border-radius:50%;background:#fff;opacity:${o};animation:tw ${2+Math.random()*4}s ease-in-out ${Math.random()*4}s infinite"></span>`;}
+  document.getElementById('stars').innerHTML=h+'<style>@keyframes tw{0%,100%{opacity:.2}50%{opacity:.8}}</style>';
+})();
+
+const FILES=[
+  ['cleaner_gui.py','source/cleaner_gui.py'],['scanner.py','source/scanner.py'],['executor.py','source/executor.py'],
+  ['guard.py','source/guard.py'],['verify.py','source/verify.py'],['winenv.py','source/winenv.py'],
+  ['deepscan.py','source/deepscan.py'],['hardcore.py','source/hardcore.py'],['signatures.json','data/signatures.json']
+];
+const list=document.getElementById('filelist');
+list.innerHTML=FILES.map(([n,p],i)=>`<div class="fitem ${i===0?'active':''}" data-p="${p}" onclick="openFile('${p}')"><span>${n}</span><small>${p.startsWith('source')?'PY':'JSON'}</small></div>`).join('');
+
+const cache={};
+window.openFile=async function(path){
+  document.querySelectorAll('.fitem').forEach(x=>x.classList.toggle('active',x.dataset.p===path));
+  document.getElementById('curfile').textContent=path;
+  if(!cache[path]){
+    try{const r=await fetch(path);cache[path]=await r.text();}
+    catch(e){cache[path]='# 加载失败：'+e.message;}
+  }
+  const txt=cache[path];
+  document.getElementById('curlines').textContent=txt.split('\n').length+' 行';
+  document.getElementById('code').textContent=txt;
+};
+openFile('source/cleaner_gui.py');
+
+// 加载特征库表
+fetch('data/signatures.json').then(r=>r.json()).then(d=>{
+  document.getElementById('sig-body').innerHTML=d.apps.map(a=>{
+    const conf=a.process_names||[];
+    const counts={confirmed:0,likely:0,guess:0};
+    conf.forEach(x=>{if(counts[x.confidence]!==undefined)counts[x.confidence]++});
+    const confHtml=['confirmed','likely','guess'].filter(k=>counts[k]>0).map(k=>`<span class="conf c-${k}">${k} ${counts[k]}</span>`).join('');
+    return `<tr>
+      <td><span class="id">${a.id}</span><br><b>${a.name}</b></td>
+      <td style="color:var(--muted)">${a.vendor||'—'}</td>
+      <td>${(a.keywords||[]).length} 项</td>
+      <td>${(a.dir_names||[]).length} 项</td>
+      <td>${conf.length} 项<br>${confHtml}</td>
+      <td>${(a.registry_keys||[]).length} 项</td>
+    </tr>`;
+  }).join('');
+}).catch(()=>{document.getElementById('sig-body').innerHTML='<tr><td colspan="6" style="color:var(--muted)">特征库加载失败</td></tr>';});
+</script>
+</body>
+</html>
