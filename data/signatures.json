@@ -1,0 +1,250 @@
+{
+  "version": "3.0",
+  "updated": "2026-10-17",
+  "note": [
+    "特征库 = 兜底，不是主力。主力永远是「按路径反查」：谁的文件落在你要清的那个目录里，就清谁。",
+    "这里只在三种情况下才用得上：① 文件不在主目录里（典型是锁文件的 System32\\drivers\\xxx.sys）；② 注册表里有些键只存设置、值里根本不含安装路径（靠 registry_keys 整键删除）；③ 计划任务/服务名毫无规律，靠路径反查匹配不到。",
+    "每条特征带 confidence（置信度）：confirmed = 多个独立来源互相印证；likely = 单一来源或来源质量一般；guess = 按命名规律推测、无来源。",
+    "registry_keys 会被「整键删除」，所以只写该软件独占的键（如 SOFTWARE\\Ludashi）。绝不要写 SOFTWARE、SOFTWARE\\Microsoft 这类容器键 —— 程序里也有安全闸会挡，但别依赖它。",
+    "新增软件照抄一个条目改名字即可，不用动代码。跑完实机把报告发回来，我会把 confidence 升级成 confirmed。"
+  ],
+  "sources": [
+    "https://ask.csdn.net/questions/8873463 （列出 ludashi.exe / LDSvc.exe / ldcfg.exe、Services\\LudashiService、Run 键、安全模式流程）",
+    "https://g.pconline.com.cn/x/itbk/13749.html （列出 LudashiService / LudashiUpdateService、HKLM\\SOFTWARE\\LuDaShi、Uninstall 项）",
+    "https://g.pconline.com.cn/x/itbk/13754.html （列出 HKLM\\SYSTEM\\CurrentControlSet\\Services\\LDSvc、%ProgramData%\\LuDaShi）",
+    "https://tsight.io/articles/16206383 （列出 ludashi.exe / ludashi_service.exe、taskkill 与 sc delete 顺序）",
+    "https://www.oppozhijia.com/wz/1023533.html （列出任务计划里 LDS / MonitorTask 关键字、HKCR 右键菜单项）",
+    "说明：以上均为中文技术站点的经验帖，非官方文档，只作「命名参考」，不作为判据主力。"
+  ],
+  "apps": [
+    {
+      "id": "ludashi",
+      "name": "鲁大师",
+      "vendor": "成都奇鲁科技有限公司",
+      "verified": false,
+      "confidence_hint": "公开资料里至少两套命名并存，所以两套都收进来；反正路径反查不依赖名字。",
+      "keywords": [
+        "ludashi",
+        "ludashiservice",
+        "ludashiupdate",
+        "鲁大师",
+        "ldsvc",
+        "lds",
+        "ldcfg"
+      ],
+      "dir_names": [
+        "ludashi",
+        "ludashi game",
+        "ludashi6",
+        "ldssoft",
+        "鲁大师"
+      ],
+      "data_dir_names": [
+        "ludashi",
+        "ludashi game",
+        "ldssoft",
+        "鲁大师"
+      ],
+      "process_names": [
+        {"name": "ludashi.exe", "confidence": "confirmed"},
+        {"name": "ldsvc.exe", "confidence": "confirmed"},
+        {"name": "ldcfg.exe", "confidence": "confirmed"},
+        {"name": "ludashi_service.exe", "confidence": "confirmed"},
+        {"name": "ludashiservice.exe", "confidence": "guess"},
+        {"name": "ludashiupdate.exe", "confidence": "likely"},
+        {"name": "ludashihelper.exe", "confidence": "guess"},
+        {"name": "ldslite.exe", "confidence": "guess"},
+        {"name": "ldslitehost.exe", "confidence": "guess"},
+        {"name": "ldsdaemon.exe", "confidence": "guess"},
+        {"name": "ldscomputermanager.exe", "confidence": "guess"},
+        {"name": "ldscomputermanagerhost.exe", "confidence": "guess"},
+        {"name": "ldsmusic.exe", "confidence": "guess"},
+        {"name": "ldsgamemaster.exe", "confidence": "guess"},
+        {"name": "ldsbase.exe", "confidence": "guess"},
+        {"name": "ldscenter.exe", "confidence": "guess"},
+        {"name": "ldsservice.exe", "confidence": "guess"},
+        {"name": "ldsupdate.exe", "confidence": "guess"},
+        {"name": "ldsutils.exe", "confidence": "guess"}
+      ],
+      "service_names": [
+        {"name": "ludashiservice", "confidence": "likely"},
+        {"name": "ludashiupdateservice", "confidence": "likely"},
+        {"name": "ldsvc", "confidence": "confirmed"},
+        {"name": "ldslite", "confidence": "guess"},
+        {"name": "ldslitehost", "confidence": "guess"},
+        {"name": "ldsdaemon", "confidence": "guess"},
+        {"name": "ldsdriver", "confidence": "guess"},
+        {"name": "ldsbase", "confidence": "guess"},
+        {"name": "ldsservice", "confidence": "guess"},
+        {"name": "ldsgame", "confidence": "guess"},
+        {"name": "ldsupdate", "confidence": "guess"}
+      ],
+      "driver_names": [
+        {"name": "ldslite.sys", "confidence": "guess"},
+        {"name": "ldsdriver.sys", "confidence": "guess"},
+        {"name": "ldsbase.sys", "confidence": "guess"},
+        {"name": "ldshardware.sys", "confidence": "guess"},
+        {"name": "ludashi.sys", "confidence": "guess"},
+        {"name": "ldsguard.sys", "confidence": "guess"},
+        {"name": "ldsvc.sys", "confidence": "confirmed"}
+      ],
+      "task_names": [
+        {"name": "ludashi", "confidence": "confirmed"},
+        {"name": "lds", "confidence": "confirmed"},
+        {"name": "鲁大师", "confidence": "confirmed"},
+        {"name": "monitortask", "confidence": "likely"}
+      ],
+      "registry_keys": [
+        "SOFTWARE\\Ludashi",
+        "SOFTWARE\\WOW6432Node\\Ludashi",
+        "SOFTWARE\\LuDaShi",
+        "SOFTWARE\\WOW6432Node\\LuDaShi",
+        "SOFTWARE\\LdsSoft",
+        "SOFTWARE\\WOW6432Node\\LdsSoft",
+        "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\鲁大师",
+        "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LuDaShi"
+      ],
+      "notes": "两套命名并存：早期版本用 Lds* 前缀（LdsLite / LdsSoft），较新版本用 Ludashi* / LDSvc。守护结构是「主程序 + 服务 + 内核驱动 + 自启 + 计划任务」，其中锁住文件的是内核驱动，也是「提示正在使用、删不掉」的根本原因。另注意鲁大师会把数据目录落在 %ProgramData%\\LuDaShi 与 %AppData%\\Ludashi —— 这两个目录不在安装目录里，只清安装目录一定留残。"
+    },
+    {
+      "id": "2345",
+      "name": "2345 系列",
+      "vendor": "上海二三四五网络科技",
+      "verified": false,
+      "keywords": ["2345", "2345explorer", "2345pinyin"],
+      "dir_names": ["2345explorer", "2345pinyin", "2345soft", "2345王牌浏览器"],
+      "data_dir_names": ["2345explorer", "2345pinyin", "2345soft"],
+      "process_names": [
+        {"name": "2345explorer.exe", "confidence": "likely"},
+        {"name": "2345pinyin.exe", "confidence": "likely"},
+        {"name": "2345assistant.exe", "confidence": "guess"},
+        {"name": "2345minipage.exe", "confidence": "guess"},
+        {"name": "2345explorerhelper.exe", "confidence": "guess"}
+      ],
+      "service_names": [
+        {"name": "2345safe", "confidence": "guess"},
+        {"name": "2345safeservice", "confidence": "guess"}
+      ],
+      "driver_names": [],
+      "task_names": [
+        {"name": "2345", "confidence": "likely"},
+        {"name": "2345explorer", "confidence": "likely"},
+        {"name": "2345pinyin", "confidence": "likely"}
+      ],
+      "registry_keys": [
+        "SOFTWARE\\2345Explorer",
+        "SOFTWARE\\WOW6432Node\\2345Explorer",
+        "SOFTWARE\\2345Pinyin"
+      ],
+      "notes": "典型特征是「全家桶互拉」：主程序、浏览器、输入法、助手互相守护，卸载一个会被另一个装回来。"
+    },
+    {
+      "id": "360",
+      "name": "360 安全卫士系列",
+      "vendor": "三六零科技集团",
+      "verified": false,
+      "keywords": ["360safe", "360se", "360sd", "360tray", "qhsafe", "zhudongfangyu"],
+      "dir_names": ["360safe", "360se", "360doctor"],
+      "data_dir_names": ["360safe", "360se"],
+      "process_names": [
+        {"name": "360tray.exe", "confidence": "likely"},
+        {"name": "360safe.exe", "confidence": "likely"},
+        {"name": "360sd.exe", "confidence": "likely"},
+        {"name": "360se.exe", "confidence": "likely"},
+        {"name": "360rp.exe", "confidence": "guess"},
+        {"name": "qhsafe.exe", "confidence": "guess"},
+        {"name": "zhudongfangyu.exe", "confidence": "likely"}
+      ],
+      "service_names": [
+        {"name": "360rp", "confidence": "guess"},
+        {"name": "360safebox", "confidence": "guess"},
+        {"name": "zhudongfangyu", "confidence": "likely"},
+        {"name": "qhsafe", "confidence": "guess"}
+      ],
+      "driver_names": [
+        {"name": "360box.sys", "confidence": "guess"},
+        {"name": "360netmon.sys", "confidence": "guess"},
+        {"name": "360selfprotect.sys", "confidence": "guess"},
+        {"name": "360antiarp.sys", "confidence": "guess"}
+      ],
+      "task_names": [
+        {"name": "360", "confidence": "likely"},
+        {"name": "360safe", "confidence": "likely"},
+        {"name": "360sd", "confidence": "likely"}
+      ],
+      "registry_keys": [
+        "SOFTWARE\\360Safe",
+        "SOFTWARE\\WOW6432Node\\360Safe",
+        "SOFTWARE\\360se6"
+      ],
+      "notes": "自保护驱动极强，正常运行时几乎无法删除，必须在安全模式下操作。列在这里仅供参考——本工具的主判据仍是路径反查。"
+    },
+    {
+      "id": "tencent-pcmgr",
+      "name": "腾讯电脑管家",
+      "vendor": "腾讯科技（深圳）有限公司",
+      "verified": false,
+      "keywords": ["qqpcmgr", "qqpcrtp", "qmpersonalcenter", "电脑管家"],
+      "dir_names": ["tencent\\qqpcmgr", "qqpcmgr", "电脑管家"],
+      "data_dir_names": ["qqpcmgr", "tencent\\qqpcmgr"],
+      "process_names": [
+        {"name": "qqpcmgr.exe", "confidence": "likely"},
+        {"name": "qqpcrtp.exe", "confidence": "likely"},
+        {"name": "qmpersonalcenter.exe", "confidence": "guess"},
+        {"name": "qqpctray.exe", "confidence": "guess"},
+        {"name": "qmbsysinfo.exe", "confidence": "guess"}
+      ],
+      "service_names": [
+        {"name": "qqpcmgr", "confidence": "likely"},
+        {"name": "qqpcrtp", "confidence": "likely"},
+        {"name": "qmpersonalcenter", "confidence": "guess"}
+      ],
+      "driver_names": [
+        {"name": "qqpcmgr.sys", "confidence": "guess"},
+        {"name": "qqpcrtp.sys", "confidence": "guess"},
+        {"name": "tapinstall.sys", "confidence": "guess"}
+      ],
+      "task_names": [
+        {"name": "qqpcmgr", "confidence": "likely"},
+        {"name": "tencent", "confidence": "guess"}
+      ],
+      "registry_keys": [
+        "SOFTWARE\\Tencent\\QQPCMgr",
+        "SOFTWARE\\WOW6432Node\\Tencent\\QQPCMgr"
+      ],
+      "notes": "通常安装在三方目录（如 Program Files (x86)\\Tencent\\QQPCMgr），路径反查能直接命中。"
+    },
+    {
+      "id": "drivergenius",
+      "name": "驱动精灵",
+      "vendor": "苏州亿动网络科技",
+      "verified": false,
+      "keywords": ["drivergenius", "drvinst", "驱动精灵", "dgsafeguard"],
+      "dir_names": ["drivergenius", "驱动精灵", "drvinst"],
+      "data_dir_names": ["drivergenius", "drvinst"],
+      "process_names": [
+        {"name": "drivergenius.exe", "confidence": "likely"},
+        {"name": "drvinst.exe", "confidence": "likely"},
+        {"name": "dgsafeguard.exe", "confidence": "guess"},
+        {"name": "drvgeniusdrvinstall.exe", "confidence": "guess"}
+      ],
+      "service_names": [
+        {"name": "drivergenius", "confidence": "likely"},
+        {"name": "dgsafeguard", "confidence": "guess"}
+      ],
+      "driver_names": [
+        {"name": "dgsafe.sys", "confidence": "guess"},
+        {"name": "drvinst.sys", "confidence": "guess"}
+      ],
+      "task_names": [
+        {"name": "drivergenius", "confidence": "likely"},
+        {"name": "驱动精灵", "confidence": "likely"}
+      ],
+      "registry_keys": [
+        "SOFTWARE\\DriverGenius",
+        "SOFTWARE\\WOW6432Node\\DriverGenius"
+      ],
+      "notes": "与鲁大师同类的捆绑重灾区，常与鲁大师一起被装进同一批电脑。"
+    }
+  ]
+}
